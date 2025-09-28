@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PwC Express — Promoted Edition</title>
+  <style>
+    :root{
+      --marrakech-1:#d35400; /* orange / terracotta */
+      --marrakech-2:#c0392b; /* red clay */
+      --marrakech-3:#1e8449; /* palm green */
+      --ink:#111;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:#050607;color:#f2efe5;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif}
+    .main{position:relative;min-height:100dvh;overflow:hidden}
+
+    /* Matrix background */
+    canvas#matrix{position:fixed;inset:0;z-index:0;background:
+      radial-gradient(120vmax 120vmax at 80% -10%, rgba(211,84,0,.18), transparent 40%),
+      radial-gradient(100vmax 100vmax at -10% 120%, rgba(192,57,43,.18), transparent 50%),
+      radial-gradient(120vmax 90vmax at 10% 20%, rgba(30,132,73,.18), transparent 40%),
+      #050607;
+    }
+
+    .overlay{position:relative;z-index:1;display:flex;flex-direction:column;gap:clamp(12px,2.5vw,24px);padding:clamp(16px,4vw,28px)}
+    .title{font-weight:900;letter-spacing:.2px;line-height:1.15;font-size:clamp(1rem, 2.2vw + 1rem, 1.65rem);text-wrap:balance;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+    .sticky{position:sticky;top:0;background:linear-gradient(180deg, rgba(0,0,0,.65), rgba(0,0,0,.2));backdrop-filter: blur(4px);padding:clamp(12px,3vw,18px);border-bottom:1px solid rgba(255,255,255,.08)}
+
+    .center{display:grid;place-items:center;min-height:60dvh}
+    .card{--size: clamp(220px, 60vw, 420px); width:var(--size); height:var(--size); display:grid; place-items:center; border-radius:28px; background:linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); box-shadow:0 8px 30px rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.08); position:relative; overflow:hidden}
+    .hood{width:72%;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
+    .breathe{animation:breathe 3s ease-in-out infinite}
+    @keyframes breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.015)}}
+    .mouth{position:absolute;bottom:20%;left:50%;width:26%;height:8%;transform:translateX(-50%);border-radius:999px;background:rgba(255,255,255,.08);box-shadow:0 0 0 0 rgba(211,84,0,.85);opacity:.75}
+    .talking .mouth{animation:talk 180ms ease-in-out infinite}
+    @keyframes talk{0%{transform:translateX(-50%) scaleY(.5)}50%{transform:translateX(-50%) scaleY(1.2)}100%{transform:translateX(-50%) scaleY(.6)}}
+    .glow:before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(135deg, var(--marrakech-3), var(--marrakech-1), var(--marrakech-2)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity:.5}
+
+    .controls{display:flex;gap:10px; justify-content:center; margin-top:12px}
+    button{appearance:none;border:0;border-radius:999px;padding:12px 18px;font-weight:700;background:linear-gradient(90deg,var(--marrakech-3),var(--marrakech-1)); color:white; box-shadow:0 8px 20px rgba(0,0,0,.35); cursor:pointer}
+    button.ghost{background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12)}
+
+    .tap{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.5);backdrop-filter:blur(1.5px);z-index:2}
+    .tap.hidden{display:none}
+    small.hint{opacity:.72;display:block;text-align:center}
+    footer{opacity:.6;font-size:.85rem;text-align:center;padding:16px}
+
+    @media (prefers-reduced-motion: reduce){
+      .breathe,.talking .mouth{animation:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="main">
+    <canvas id="matrix"></canvas>
+    <section class="overlay">
+      <header class="sticky">
+        <h1 class="title" id="pageTitle"></h1>
+      </header>
+
+      <div class="center">
+        <div class="card glow" id="avatarCard" aria-live="polite" aria-label="Narrated avatar">
+          <!-- Stylized, IP-safe hooded figure -->
+          <svg class="hood breathe" viewBox="0 0 800 800" role="img" aria-label="Hooded adventurer silhouette">
+            <defs>
+              <linearGradient id="hoodGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.25)"/>
+                <stop offset="100%" stop-color="rgba(255,255,255,0.05)"/>
+              </linearGradient>
+            </defs>
+            <path d="M400 60 C 280 110, 180 230, 150 360 C 120 500, 220 620, 400 680 C 580 620, 680 500, 650 360 C 620 230, 520 110, 400 60 Z" fill="url(#hoodGrad)" stroke="rgba(255,255,255,0.15)" stroke-width="6"/>
+            <path d="M260 360 C 320 320, 480 320, 540 360 C 520 440, 460 520, 400 540 C 340 520, 280 440, 260 360 Z" fill="rgba(0,0,0,0.6)"/>
+            <circle cx="340" cy="390" r="18" fill="rgba(255,255,255,0.2)"/>
+            <circle cx="460" cy="390" r="18" fill="rgba(255,255,255,0.2)"/>
+          </svg>
+          <div class="mouth"></div>
+
+          <!-- Mobile audio gate: must tap once to allow TTS on iOS/Android -->
+          <div class="tap" id="tapOverlay">
+            <button id="startBtn" aria-label="Start narration">Tap to start</button>
+            <small class="hint">One tap to enable audio on mobile</small>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="ghost" id="muteBtn" aria-pressed="false">Mute</button>
+          <button class="ghost" id="replayBtn">Replay</button>
+        </div>
+      </div>
+
+      <footer>PwC Express — Promoted Edition</footer>
+    </section>
+  </div>
+
+  <script>
+    // === Title text (shown at top) ===
+    const fullText = `Congratulations. If you’re here, it means you’ve been promoted and you’re among the lucky select few chosen to experience a PwC Express unlike any other, in the heart of Marrakech. Today, you’ll rely on your eyes, your ears, your instinct, and your team cohesion… in a way you won’t expect. The meeting point is by the MOSK. Everything will be explained on site: the run of show, the roles, the scope, the guidelines. No need to know more for now—keep an open mind; some surprises only reveal themselves at the last moment.
+
+During the experience, stay true to our values: Integrity, Make a Difference, Care, Work Together, Reimagine the Possible. How you show up will matter as much as what you do.
+
+A few simple pointers to make the most of the adventure: stay together. Walk, don’t run. Respect the residents, shopkeepers, and places. Listen to the Game Masters and follow their directions. If something seems risky, refrain and notify us. Full fair play—no cheating. Preserve the heritage: do not move anything, do not force anything. And above all: keep smiling.
+
+Upon arrival, you will collect your kit, listen to the briefing, then wait for the starting signal. Ready to see the medina differently? Welcome to PwC Express — Promoted Edition.`;
+    document.getElementById('pageTitle').textContent = fullText;
+
+    // === Speech Synthesis (deep, slow, male if available) ===
+    const card = document.getElementById('avatarCard');
+    const startBtn = document.getElementById('startBtn');
+    const tap = document.getElementById('tapOverlay');
+    const muteBtn = document.getElementById('muteBtn');
+    const replayBtn = document.getElementById('replayBtn');
+
+    let speaking=false; let muted=false; let currentQueue=[]; let cancelSpeaking=false;
+
+    function pickVoice(){
+      const voices = speechSynthesis.getVoices();
+      if(!voices || !voices.length) return null;
+      // prefer English male-ish voices
+      const en = voices.filter(v => /^en(-|_)/i.test(v.lang));
+      const maleish = en.filter(v => /(male|alex|fred|daniel|david|google uk english male|microsoft david|siri male)/i.test(v.name));
+      return maleish[0] || en[0] || voices[0];
+    }
+
+    function chunkText(t){
+      // Split into sentences; keep chunks reasonable for some mobile TTS engines
+      const sentences = t.replace(/\n+/g,' ').split(/([.!?—]+\s+)/).reduce((acc,cur,idx,arr)=>{
+        if(idx%2===0){
+          const next = (arr[idx+1]||'');
+          acc.push((cur+next).trim());
+        }
+        return acc;
+      },[]).filter(Boolean);
+      const chunks=[]; let buf='';
+      for(const s of sentences){
+        if((buf + ' ' + s).length > 220){ chunks.push(buf.trim()); buf=s; }
+        else { buf = (buf? buf+' ' : '') + s; }
+      }
+      if(buf) chunks.push(buf.trim());
+      return chunks;
+    }
+
+    function speak(text){
+      if(!('speechSynthesis' in window)) { alert('Speech not supported on this device.'); return; }
+      speechSynthesis.cancel();
+      cancelSpeaking=false; speaking=false; card.classList.remove('talking');
+      const chunks = chunkText(text);
+      const voice = pickVoice();
+
+      const say = (i)=>{
+        if(cancelSpeaking || i>=chunks.length) { speaking=false; card.classList.remove('talking'); return; }
+        const u = new SpeechSynthesisUtterance(chunks[i]);
+        u.rate = 0.85;   // slower
+        u.pitch = 0.8;   // deeper
+        u.volume = muted ? 0 : 1;
+        u.lang = 'en-US';
+        if(voice) u.voice = voice;
+        u.onstart = ()=>{ speaking=true; card.classList.add('talking'); };
+        u.onend = ()=>{ say(i+1); };
+        u.onerror = ()=>{ say(i+1); };
+        speechSynthesis.speak(u);
+      };
+
+      if(speechSynthesis.getVoices().length===0){
+        window.speechSynthesis.onvoiceschanged = () => say(0);
+      } else { say(0); }
+    }
+
+    startBtn.addEventListener('click', ()=>{
+      tap.classList.add('hidden');
+      speak(fullText);
+    });
+
+    muteBtn.addEventListener('click', ()=>{
+      muted = !muted;
+      muteBtn.setAttribute('aria-pressed', String(muted));
+      muteBtn.textContent = muted ? 'Unmute' : 'Mute';
+      // restart with new volume to ensure consistency across engines
+      cancelSpeaking = true; speechSynthesis.cancel();
+      speak(fullText);
+    });
+
+    replayBtn.addEventListener('click', ()=>{
+      cancelSpeaking = true; speechSynthesis.cancel();
+      speak(fullText);
+      tap.classList.add('hidden');
+    });
+
+    // === Matrix rain ===
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    let columns, drops;
+
+    function initCanvas(){
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      columns = Math.floor(window.innerWidth / 14);
+      drops = Array(columns).fill(0);
+    }
+    initCanvas();
+    addEventListener('resize', initCanvas);
+
+    const chars = '01٠١אבגדהוזחطيكلمنسعفق𐤀'.split('');
+    function draw(){
+      ctx.fillStyle = 'rgba(5,6,7,0.08)';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      for(let i=0;i<drops.length;i++){
+        const x = i*14;
+        const y = drops[i]*18;
+        // Marrakech palette cycling
+        ctx.fillStyle = (i%5===0) ? 'rgba(30,132,73,0.9)' : (i%3===0 ? 'rgba(211,84,0,0.85)' : 'rgba(192,57,43,0.85)');
+        ctx.font = '16px monospace';
+        const char = chars[Math.floor(Math.random()*chars.length)];
+        ctx.fillText(char, x, y);
+        if(y>window.innerHeight && Math.random()>0.975){ drops[i]=0; } else { drops[i]++; }
+      }
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
